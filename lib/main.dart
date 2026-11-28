@@ -1,3 +1,4 @@
+import 'history_page.dart';
 import 'package:flutter/material.dart';
 import 'database_helper.dart';
 
@@ -214,6 +215,22 @@ class _HomePageState extends State<HomePage> {
         backgroundColor: Colors.red,
         foregroundColor: Colors.white,
         centerTitle: true,
+	actions: [
+  IconButton(
+    tooltip: 'Meal Plan History',
+    icon: const Icon(Icons.history),
+    onPressed: isSaving
+        ? null
+        : () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const HistoryPage(),
+              ),
+            );
+          },
+  ),
+],
       ),
 
       bottomNavigationBar: SafeArea(

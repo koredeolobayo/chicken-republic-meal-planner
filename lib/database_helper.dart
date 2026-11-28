@@ -89,13 +89,13 @@ class DatabaseHelper {
     await batch.commit(noResult: true);
   }
 
-  // Retrieve all available menu items.
+  // Retrieve all menu items.
   Future<List<Map<String, dynamic>>> getFoods() async {
     final db = await database;
     return db.query('foods', orderBy: 'id ASC');
   }
 
-  // Save a meal plan and its selected items together.
+  // Save a meal plan and its items together.
   Future<int> saveOrderPlan(
     String date,
     int budget,
@@ -120,5 +120,43 @@ class DatabaseHelper {
 
       return orderId;
     });
+  }
+
+  // Retrieve all meal plans in descending date order.
+  Future<List<Map<String, dynamic>>> getOrderPlans() async {
+    final db = await database;
+
+    return db.query(
+      'order_plans',
+      orderBy: 'date DESC, id DESC',
+    );
+  }
+
+  // Retrieve meal plans matching a selected date.
+  Future<List<Map<String, dynamic>>> getPlansByDate(
+    String date,
+  ) async {
+    final db = await database;
+
+    return db.query(
+      'order_plans',
+      where: 'date = ?',
+      whereArgs: [date],
+      orderBy: 'id DESC',
+    );
+  }
+
+  // Retrieve the food items belonging to a meal plan.
+  Future<List<Map<String, dynamic>>> getOrderItems(
+    int orderId,
+  ) async {
+    final db = await database;
+
+    return db.query(
+      'order_items',
+      where: 'order_id = ?',
+      whereArgs: [orderId],
+      orderBy: 'id ASC',
+    );
   }
 }
