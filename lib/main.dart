@@ -25,8 +25,120 @@ class ChickenRepublicApp extends StatelessWidget {
   }
 }
 
-class HomePage extends StatelessWidget {
+class HomePage extends StatefulWidget {
   const HomePage({super.key});
+
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  final budgetController = TextEditingController();
+  final Map<int, int> selectedFoods = {};
+
+  late Future<List<Map<String, dynamic>>> foodsFuture;
+
+  DateTime selectedDate = DateTime.now();
+  int budget = 0;
+  int total = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    foodsFuture = DatabaseHelper.instance.getFoods();
+  }
+
+  @override
+  void dispose() {
+    budgetController.dispose();
+    super.dispose();
+  }
+
+  String get formattedDate =>
+      selectedDate.toIso8601String().substring(0, 10);
+
+  // Allow the user to select a meal plan date.
+  Future<void> selectDate() async {
+    final date = await showDatePicker(
+      context: context,
+      initialDate: selectedDate,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2100),
+    );
+
+    if (date != null && mounted) {
+      setState(() {
+        selectedDate = date;
+      });
+    }
+  }
+
+  void showMessage(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
+  // Validate and apply the daily budget.
+  void setBudget() {
+    final amount = int.tryParse(budgetController.text);
+
+    if (amount == null || amount <= 0) {
+      showMessage('Enter a valid budget.');
+      return;
+    }
+
+    if (amount < total) {
+      showMessage('Budget cannot be below the selected total.');
+      return;
+    }
+
+    setState(() {
+      budget = amount;
+    });
+
+    FocusScope.of(context).unfocus();
+    showMessage('Daily budget updated.');
+  }
+
+  // Prevent selections that exceed the daily budget.
+  void addFood(Map<String, dynamic> food) {
+    final int id = food['id'];
+    final int price = food['price'];
+
+    if (budget <= 0) {
+      showMessage('Set your daily budget first.');
+      return;
+    }
+
+    if (total + price > budget) {
+      showMessage('Cannot add item: daily budget exceeded!');
+      return;
+    }
+
+    setState(() {
+      selectedFoods[id] = (selectedFoods[id] ?? 0) + 1;
+      total += price;
+    });
+  }
+
+  void removeFood(Map<String, dynamic> food) {
+    final int id = food['id'];
+    final int price = food['price'];
+    final quantity = selectedFoods[id] ?? 0;
+
+    if (quantity == 0) return;
+
+    setState(() {
+      if (quantity == 1) {
+        selectedFoods.remove(id);
+      } else {
+        selectedFoods[id] = quantity - 1;
+      }
+
+      total -= price;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -42,9 +154,9 @@ class HomePage extends StatelessWidget {
           Container(
             width: double.infinity,
             color: Colors.yellow,
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(12),
             child: const Text(
-              'Meal Planner — Our Menu',
+              'Daily Meal Planner',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 22,
@@ -52,9 +164,57 @@ class HomePage extends StatelessWidget {
               ),
             ),
           ),
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: budgetController,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(
+                      labelText: 'Daily Budget (₦)',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                ElevatedButton(
+                  onPressed: setBudget,
+                  child: const Text('Set Budget'),
+                ),
+              ],
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.calendar_month),
+            title: Text('Date: $formattedDate'),
+            trailing: TextButton(
+              onPressed: selectDate,
+              child: const Text('Select Date'),
+            ),
+          ),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            color: Colors.red.shade50,
+            child: Column(
+              children: [
+                Text('Budget: ₦$budget'),
+                Text('Selected Total: ₦$total'),
+                Text(
+                  'Remaining: ₦${budget - total}',
+                  style: const TextStyle(
+                    color: Colors.green,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+          ),
           Expanded(
             child: FutureBuilder<List<Map<String, dynamic>>>(
-              future: DatabaseHelper.instance.getFoods(),
+              future: foodsFuture,
               builder: (context, snapshot) {
                 if (snapshot.hasError) {
                   return Center(
@@ -74,6 +234,8 @@ class HomePage extends StatelessWidget {
                   itemCount: foods.length,
                   itemBuilder: (context, index) {
                     final food = foods[index];
+                    final quantity =
+                        selectedFoods[food['id']] ?? 0;
 
                     return Card(
                       margin: const EdgeInsets.symmetric(
@@ -81,16 +243,28 @@ class HomePage extends StatelessWidget {
                         vertical: 5,
                       ),
                       child: ListTile(
-                        leading: const Icon(
-                          Icons.restaurant_menu,
-                          color: Colors.red,
-                        ),
                         title: Text(food['name']),
-                        trailing: Text(
-                          '₦${food['price']}',
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                          ),
+                        subtitle: Text('₦${food['price']}'),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              onPressed: quantity > 0
+                                  ? () => removeFood(food)
+                                  : null,
+                              icon: const Icon(
+                                Icons.remove_circle_outline,
+                              ),
+                            ),
+                            Text('$quantity'),
+                            IconButton(
+                              onPressed: () => addFood(food),
+                              icon: const Icon(
+                                Icons.add_circle,
+                                color: Colors.red,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     );
