@@ -1,5 +1,5 @@
-import 'database_helper.dart';
 import 'package:flutter/material.dart';
+import 'database_helper.dart';
 
 void main() {
   runApp(const ChickenRepublicApp());
@@ -41,6 +41,7 @@ class _HomePageState extends State<HomePage> {
   DateTime selectedDate = DateTime.now();
   int budget = 0;
   int total = 0;
+  bool isSaving = false;
 
   @override
   void initState() {
@@ -73,7 +74,10 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
+  // Display feedback to the user.
   void showMessage(String message) {
+    ScaffoldMessenger.of(context).clearSnackBars();
+
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message)),
     );
@@ -81,7 +85,7 @@ class _HomePageState extends State<HomePage> {
 
   // Validate and apply the daily budget.
   void setBudget() {
-    final amount = int.tryParse(budgetController.text);
+    final amount = int.tryParse(budgetController.text.trim());
 
     if (amount == null || amount <= 0) {
       showMessage('Enter a valid budget.');
@@ -122,6 +126,7 @@ class _HomePageState extends State<HomePage> {
     });
   }
 
+  // Remove one quantity of a selected food item.
   void removeFood(Map<String, dynamic> food) {
     final int id = food['id'];
     final int price = food['price'];
@@ -140,6 +145,67 @@ class _HomePageState extends State<HomePage> {
     });
   }
 
+  // Validate and save the selected meal plan.
+  Future<void> savePlan() async {
+    if (isSaving) return;
+
+    if (budget <= 0 || selectedFoods.isEmpty) {
+      showMessage('Set a budget and select food items first.');
+      return;
+    }
+
+    if (total > budget) {
+      showMessage('Selected total exceeds the budget.');
+      return;
+    }
+
+    setState(() {
+      isSaving = true;
+    });
+
+    try {
+      final foods = await foodsFuture;
+      final items = <Map<String, dynamic>>[];
+
+      for (final food in foods) {
+        final quantity = selectedFoods[food['id']] ?? 0;
+
+        if (quantity > 0) {
+          items.add({
+            'food_name': food['name'],
+            'price': food['price'],
+            'quantity': quantity,
+          });
+        }
+      }
+
+      final orderId = await DatabaseHelper.instance.saveOrderPlan(
+        formattedDate,
+        budget,
+        items,
+      );
+
+      if (!mounted) return;
+
+      setState(() {
+        selectedFoods.clear();
+        total = 0;
+      });
+
+      showMessage('Meal plan #$orderId saved successfully!');
+    } catch (error) {
+      if (!mounted) return;
+
+      showMessage('Unable to save meal plan.');
+    } finally {
+      if (mounted) {
+        setState(() {
+          isSaving = false;
+        });
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -149,131 +215,157 @@ class _HomePageState extends State<HomePage> {
         foregroundColor: Colors.white,
         centerTitle: true,
       ),
-      body: Column(
-        children: [
-          Container(
-            width: double.infinity,
-            color: Colors.yellow,
-            padding: const EdgeInsets.all(12),
-            child: const Text(
-              'Daily Meal Planner',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
+
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: ElevatedButton.icon(
+            onPressed: isSaving ? null : savePlan,
+            icon: const Icon(Icons.save),
+            label: Text(
+              isSaving ? 'Saving...' : 'Save Meal Plan',
+            ),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.all(16),
+            ),
+          ),
+        ),
+      ),
+
+      body: AbsorbPointer(
+        absorbing: isSaving,
+        child: Column(
+          children: [
+            Container(
+              width: double.infinity,
+              color: Colors.yellow,
+              padding: const EdgeInsets.all(12),
+              child: const Text(
+                'Daily Meal Planner',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: budgetController,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'Daily Budget (₦)',
-                      border: OutlineInputBorder(),
+
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: budgetController,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        labelText: 'Daily Budget (₦)',
+                        border: OutlineInputBorder(),
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 10),
-                ElevatedButton(
-                  onPressed: setBudget,
-                  child: const Text('Set Budget'),
-                ),
-              ],
-            ),
-          ),
-          ListTile(
-            leading: const Icon(Icons.calendar_month),
-            title: Text('Date: $formattedDate'),
-            trailing: TextButton(
-              onPressed: selectDate,
-              child: const Text('Select Date'),
-            ),
-          ),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(12),
-            color: Colors.red.shade50,
-            child: Column(
-              children: [
-                Text('Budget: ₦$budget'),
-                Text('Selected Total: ₦$total'),
-                Text(
-                  'Remaining: ₦${budget - total}',
-                  style: const TextStyle(
-                    color: Colors.green,
-                    fontWeight: FontWeight.bold,
+                  const SizedBox(width: 10),
+                  ElevatedButton(
+                    onPressed: setBudget,
+                    child: const Text('Set Budget'),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          Expanded(
-            child: FutureBuilder<List<Map<String, dynamic>>>(
-              future: foodsFuture,
-              builder: (context, snapshot) {
-                if (snapshot.hasError) {
-                  return Center(
-                    child: Text('Error: ${snapshot.error}'),
-                  );
-                }
 
-                if (!snapshot.hasData) {
-                  return const Center(
-                    child: CircularProgressIndicator(),
-                  );
-                }
+            ListTile(
+              leading: const Icon(Icons.calendar_month),
+              title: Text('Date: $formattedDate'),
+              trailing: TextButton(
+                onPressed: selectDate,
+                child: const Text('Select Date'),
+              ),
+            ),
 
-                final foods = snapshot.data!;
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              color: Colors.red.shade50,
+              child: Column(
+                children: [
+                  Text('Budget: ₦$budget'),
+                  Text('Selected Total: ₦$total'),
+                  Text(
+                    'Remaining: ₦${budget - total}',
+                    style: const TextStyle(
+                      color: Colors.green,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+            ),
 
-                return ListView.builder(
-                  itemCount: foods.length,
-                  itemBuilder: (context, index) {
-                    final food = foods[index];
-                    final quantity =
-                        selectedFoods[food['id']] ?? 0;
-
-                    return Card(
-                      margin: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 5,
-                      ),
-                      child: ListTile(
-                        title: Text(food['name']),
-                        subtitle: Text('₦${food['price']}'),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            IconButton(
-                              onPressed: quantity > 0
-                                  ? () => removeFood(food)
-                                  : null,
-                              icon: const Icon(
-                                Icons.remove_circle_outline,
-                              ),
-                            ),
-                            Text('$quantity'),
-                            IconButton(
-                              onPressed: () => addFood(food),
-                              icon: const Icon(
-                                Icons.add_circle,
-                                color: Colors.red,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+            Expanded(
+              child: FutureBuilder<List<Map<String, dynamic>>>(
+                future: foodsFuture,
+                builder: (context, snapshot) {
+                  if (snapshot.hasError) {
+                    return Center(
+                      child: Text('Error: ${snapshot.error}'),
                     );
-                  },
-                );
-              },
+                  }
+
+                  if (!snapshot.hasData) {
+                    return const Center(
+                      child: CircularProgressIndicator(),
+                    );
+                  }
+
+                  final foods = snapshot.data!;
+
+                  return ListView.builder(
+                    itemCount: foods.length,
+                    itemBuilder: (context, index) {
+                      final food = foods[index];
+                      final quantity =
+                          selectedFoods[food['id']] ?? 0;
+
+                      return Card(
+                        margin: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 5,
+                        ),
+                        child: ListTile(
+                          title: Text(food['name']),
+                          subtitle: Text('₦${food['price']}'),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                onPressed: quantity > 0
+                                    ? () => removeFood(food)
+                                    : null,
+                                icon: const Icon(
+                                  Icons.remove_circle_outline,
+                                ),
+                              ),
+                              Text('$quantity'),
+                              IconButton(
+                                onPressed: () => addFood(food),
+                                icon: const Icon(
+                                  Icons.add_circle,
+                                  color: Colors.red,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

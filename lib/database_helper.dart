@@ -94,4 +94,31 @@ class DatabaseHelper {
     final db = await database;
     return db.query('foods', orderBy: 'id ASC');
   }
+
+  // Save a meal plan and its selected items together.
+  Future<int> saveOrderPlan(
+    String date,
+    int budget,
+    List<Map<String, dynamic>> items,
+  ) async {
+    final db = await database;
+
+    return db.transaction((txn) async {
+      final orderId = await txn.insert('order_plans', {
+        'date': date,
+        'budget': budget,
+      });
+
+      for (final item in items) {
+        await txn.insert('order_items', {
+          'order_id': orderId,
+          'food_name': item['food_name'],
+          'price': item['price'],
+          'quantity': item['quantity'],
+        });
+      }
+
+      return orderId;
+    });
+  }
 }
