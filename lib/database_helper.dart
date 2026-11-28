@@ -95,6 +95,39 @@ class DatabaseHelper {
     return db.query('foods', orderBy: 'id ASC');
   }
 
+  // Add a new food item.
+  Future<int> addFood(String name, int price) async {
+    final db = await database;
+
+    return db.insert('foods', {
+      'name': name,
+      'price': price,
+    });
+  }
+
+  // Update an existing food item.
+  Future<int> updateFood(int id, String name, int price) async {
+    final db = await database;
+
+    return db.update(
+      'foods',
+      {'name': name, 'price': price},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  // Delete a food item.
+  Future<int> deleteFood(int id) async {
+    final db = await database;
+
+    return db.delete(
+      'foods',
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
   // Save a meal plan and its items together.
   Future<int> saveOrderPlan(
     String date,
@@ -122,7 +155,7 @@ class DatabaseHelper {
     });
   }
 
-  // Retrieve all meal plans in descending date order.
+  // Retrieve meal plans in descending date order.
   Future<List<Map<String, dynamic>>> getOrderPlans() async {
     final db = await database;
 
@@ -146,7 +179,7 @@ class DatabaseHelper {
     );
   }
 
-  // Retrieve the food items belonging to a meal plan.
+  // Retrieve the items belonging to a meal plan.
   Future<List<Map<String, dynamic>>> getOrderItems(
     int orderId,
   ) async {

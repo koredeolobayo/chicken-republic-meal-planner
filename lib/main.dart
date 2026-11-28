@@ -1,3 +1,5 @@
+
+import 'menu_page.dart';
 import 'history_page.dart';
 import 'package:flutter/material.dart';
 import 'database_helper.dart';
@@ -216,6 +218,28 @@ class _HomePageState extends State<HomePage> {
         foregroundColor: Colors.white,
         centerTitle: true,
 	actions: [
+  IconButton(
+    tooltip: 'Manage Menu',
+    icon: const Icon(Icons.restaurant_menu),
+    onPressed: isSaving
+        ? null
+        : () async {
+            await Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const MenuPage(),
+              ),
+            );
+
+            if (!mounted) return;
+
+            setState(() {
+              selectedFoods.clear();
+              total = 0;
+              foodsFuture = DatabaseHelper.instance.getFoods();
+            });
+          },
+  ),
   IconButton(
     tooltip: 'Meal Plan History',
     icon: const Icon(Icons.history),
