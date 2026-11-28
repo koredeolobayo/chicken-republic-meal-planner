@@ -1,3 +1,4 @@
+import 'database_helper.dart';
 import 'package:flutter/material.dart';
 
 void main() {
@@ -36,38 +37,69 @@ class HomePage extends StatelessWidget {
         foregroundColor: Colors.white,
         centerTitle: true,
       ),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(
-              Icons.restaurant,
-              size: 90,
-              color: Colors.red,
-            ),
-            const SizedBox(height: 20),
-            const Text(
-              'Chicken Republic',
+      body: Column(
+        children: [
+          Container(
+            width: double.infinity,
+            color: Colors.yellow,
+            padding: const EdgeInsets.all(20),
+            child: const Text(
+              'Meal Planner — Our Menu',
+              textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 30,
+                fontSize: 22,
                 fontWeight: FontWeight.bold,
-                color: Colors.red,
               ),
             ),
-            const Text(
-              'Meal Planner',
-              style: TextStyle(fontSize: 22),
+          ),
+          Expanded(
+            child: FutureBuilder<List<Map<String, dynamic>>>(
+              future: DatabaseHelper.instance.getFoods(),
+              builder: (context, snapshot) {
+                if (snapshot.hasError) {
+                  return Center(
+                    child: Text('Error: ${snapshot.error}'),
+                  );
+                }
+
+                if (!snapshot.hasData) {
+                  return const Center(
+                    child: CircularProgressIndicator(),
+                  );
+                }
+
+                final foods = snapshot.data!;
+
+                return ListView.builder(
+                  itemCount: foods.length,
+                  itemBuilder: (context, index) {
+                    final food = foods[index];
+
+                    return Card(
+                      margin: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 5,
+                      ),
+                      child: ListTile(
+                        leading: const Icon(
+                          Icons.restaurant_menu,
+                          color: Colors.red,
+                        ),
+                        title: Text(food['name']),
+                        trailing: Text(
+                          '₦${food['price']}',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                );
+              },
             ),
-            const SizedBox(height: 20),
-            Container(
-              padding: const EdgeInsets.all(15),
-              color: Colors.yellow,
-              child: const Text(
-                'Plan your meals within your budget!',
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
