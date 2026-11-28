@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'database_helper.dart';
+import 'edit_plan_page.dart';
 
 class HistoryPage extends StatefulWidget {
   const HistoryPage({super.key});
@@ -18,7 +19,24 @@ class _HistoryPageState extends State<HistoryPage> {
     plansFuture = DatabaseHelper.instance.getOrderPlans();
   }
 
-  // Search saved meal plans using a selected date.
+  // Refresh plans while preserving the current date filter.
+  void refreshPlans() {
+    setState(() {
+      plansFuture = searchDate == null
+          ? DatabaseHelper.instance.getOrderPlans()
+          : DatabaseHelper.instance.getPlansByDate(searchDate!);
+    });
+  }
+
+  void showMessage(String message) {
+    ScaffoldMessenger.of(context).clearSnackBars();
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
+  // Search meal plans by date.
   Future<void> searchByDate() async {
     final date = await showDatePicker(
       context: context,
@@ -29,19 +47,82 @@ class _HistoryPageState extends State<HistoryPage> {
 
     if (date == null || !mounted) return;
 
-    setState(() {
-      searchDate = date.toIso8601String().substring(0, 10);
-      plansFuture =
-          DatabaseHelper.instance.getPlansByDate(searchDate!);
-    });
+    searchDate = date.toIso8601String().substring(0, 10);
+    refreshPlans();
   }
 
-  // Remove the date filter and display all plans.
   void showAllPlans() {
-    setState(() {
-      searchDate = null;
-      plansFuture = DatabaseHelper.instance.getOrderPlans();
-    });
+    searchDate = null;
+    refreshPlans();
+  }
+
+  // Open the editing screen for an existing meal plan.
+  Future<void> editPlan(
+    Map<String, dynamic> plan,
+    List<Map<String, dynamic>> items,
+  ) async {
+    final updated = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (context) => EditPlanPage(
+          plan: plan,
+          items: items,
+        ),
+      ),
+    );
+
+    if (updated == true && mounted) {
+      showAllPlans();
+      showMessage('Meal plan updated successfully.');
+    }
+  }
+
+  // Confirm and delete a saved meal plan.
+  Future<void> deletePlan(Map<String, dynamic> plan) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Delete Meal Plan'),
+          content: Text(
+            'Delete meal plan #${plan['id']} '
+            'for ${plan['date']}?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(dialogContext, false);
+              },
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.pop(dialogContext, true);
+              },
+              child: const Text(
+                'Delete',
+                style: TextStyle(color: Colors.red),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    try {
+      await DatabaseHelper.instance.deleteOrderPlan(plan['id']);
+
+      if (!mounted) return;
+
+      refreshPlans();
+      showMessage('Meal plan deleted successfully.');
+    } catch (error) {
+      if (!mounted) return;
+
+      showMessage('Unable to delete meal plan.');
+    }
   }
 
   Widget buildPlanCard(Map<String, dynamic> plan) {
@@ -74,25 +155,53 @@ class _HistoryPageState extends State<HistoryPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Meal Plan #${plan['id']}',
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.red,
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Meal Plan #${plan['id']}',
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.red,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Edit Meal Plan',
+                      onPressed: () => editPlan(plan, items),
+                      icon: const Icon(
+                        Icons.edit,
+                        color: Colors.blue,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Delete Meal Plan',
+                      onPressed: () => deletePlan(plan),
+                      icon: const Icon(
+                        Icons.delete,
+                        color: Colors.red,
+                      ),
+                    ),
+                  ],
                 ),
+
                 Text('Date: ${plan['date']}'),
                 Text('Budget: ₦${plan['budget']}'),
+
                 const Divider(),
+
                 ...items.map(
                   (item) => Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 4,
+                    ),
                     child: Row(
                       children: [
                         Expanded(
                           child: Text(
-                            '${item['food_name']} x${item['quantity']}',
+                            '${item['food_name']} '
+                            'x${item['quantity']}',
                           ),
                         ),
                         Text(
@@ -102,13 +211,16 @@ class _HistoryPageState extends State<HistoryPage> {
                     ),
                   ),
                 ),
+
                 const Divider(),
+
                 Text(
                   'Total: ₦$total',
                   style: const TextStyle(
                     fontWeight: FontWeight.bold,
                   ),
                 ),
+
                 Text(
                   'Remaining: ₦${plan['budget'] - total}',
                   style: const TextStyle(color: Colors.green),
@@ -129,6 +241,7 @@ class _HistoryPageState extends State<HistoryPage> {
         backgroundColor: Colors.red,
         foregroundColor: Colors.white,
       ),
+
       body: Column(
         children: [
           Container(
@@ -146,6 +259,7 @@ class _HistoryPageState extends State<HistoryPage> {
               ),
             ),
           ),
+
           Padding(
             padding: const EdgeInsets.all(12),
             child: Row(
@@ -164,6 +278,7 @@ class _HistoryPageState extends State<HistoryPage> {
               ],
             ),
           ),
+
           Expanded(
             child: FutureBuilder<List<Map<String, dynamic>>>(
               future: plansFuture,

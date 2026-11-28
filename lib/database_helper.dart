@@ -128,12 +128,41 @@ class DatabaseHelper {
     );
   }
 
+  // Validate a meal plan before writing to the database.
+  void validatePlan(
+    int budget,
+    List<Map<String, dynamic>> items,
+  ) {
+    if (budget <= 0 || items.isEmpty) {
+      throw ArgumentError('Invalid meal plan.');
+    }
+
+    int total = 0;
+
+    for (final item in items) {
+      final price = item['price'] as int;
+      final quantity = item['quantity'] as int;
+
+      if (price <= 0 || quantity <= 0) {
+        throw ArgumentError('Invalid food price or quantity.');
+      }
+
+      total += price * quantity;
+    }
+
+    if (total > budget) {
+      throw ArgumentError('Daily budget exceeded.');
+    }
+  }
+
   // Save a meal plan and its items together.
   Future<int> saveOrderPlan(
     String date,
     int budget,
     List<Map<String, dynamic>> items,
   ) async {
+    validatePlan(budget, items);
+
     final db = await database;
 
     return db.transaction((txn) async {
@@ -179,7 +208,7 @@ class DatabaseHelper {
     );
   }
 
-  // Retrieve the items belonging to a meal plan.
+  // Retrieve items belonging to a meal plan.
   Future<List<Map<String, dynamic>>> getOrderItems(
     int orderId,
   ) async {
@@ -190,6 +219,57 @@ class DatabaseHelper {
       where: 'order_id = ?',
       whereArgs: [orderId],
       orderBy: 'id ASC',
+    );
+  }
+
+  // Update a saved meal plan and replace its items.
+  Future<void> updateOrderPlan(
+    int orderId,
+    String date,
+    int budget,
+    List<Map<String, dynamic>> items,
+  ) async {
+    validatePlan(budget, items);
+
+    final db = await database;
+
+    await db.transaction((txn) async {
+      final updated = await txn.update(
+        'order_plans',
+        {'date': date, 'budget': budget},
+        where: 'id = ?',
+        whereArgs: [orderId],
+      );
+
+      if (updated == 0) {
+        throw StateError('Meal plan not found.');
+      }
+
+      await txn.delete(
+        'order_items',
+        where: 'order_id = ?',
+        whereArgs: [orderId],
+      );
+
+      for (final item in items) {
+        await txn.insert('order_items', {
+          'order_id': orderId,
+          'food_name': item['food_name'],
+          'price': item['price'],
+          'quantity': item['quantity'],
+        });
+      }
+    });
+  }
+
+  // Delete a plan and its associated items.
+  Future<int> deleteOrderPlan(int orderId) async {
+    final db = await database;
+
+    return db.delete(
+      'order_plans',
+      where: 'id = ?',
+      whereArgs: [orderId],
     );
   }
 }
