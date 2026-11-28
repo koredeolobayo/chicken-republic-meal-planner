@@ -1,30 +1,29 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
-
-import 'package:chicken_republic/main.dart';
+import 'package:chicken_republic/database_helper.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  test('Meal plan within budget is accepted', () {
+    expect(
+      () => DatabaseHelper.instance.validatePlan(5000, [
+        {'food_name': 'Jollof Rice', 'price': 1500, 'quantity': 2},
+      ]),
+      returnsNormally,
+    );
+  });
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+  test('Meal plan exceeding budget is rejected', () {
+    expect(
+      () => DatabaseHelper.instance.validatePlan(2000, [
+        {'food_name': 'Fried Chicken', 'price': 2500, 'quantity': 1},
+      ]),
+      throwsArgumentError,
+    );
+  });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
-
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+  test('Empty meal plan is rejected', () {
+    expect(
+      () => DatabaseHelper.instance.validatePlan(5000, []),
+      throwsArgumentError,
+    );
   });
 }

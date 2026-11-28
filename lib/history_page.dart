@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import 'database_helper.dart';
 import 'edit_plan_page.dart';
 
@@ -31,9 +32,8 @@ class _HistoryPageState extends State<HistoryPage> {
   void showMessage(String message) {
     ScaffoldMessenger.of(context).clearSnackBars();
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   // Search meal plans by date.
@@ -64,10 +64,7 @@ class _HistoryPageState extends State<HistoryPage> {
     final updated = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
-        builder: (context) => EditPlanPage(
-          plan: plan,
-          items: items,
-        ),
+        builder: (context) => EditPlanPage(plan: plan, items: items),
       ),
     );
 
@@ -99,10 +96,7 @@ class _HistoryPageState extends State<HistoryPage> {
               onPressed: () {
                 Navigator.pop(dialogContext, true);
               },
-              child: const Text(
-                'Delete',
-                style: TextStyle(color: Colors.red),
-              ),
+              child: const Text('Delete', style: TextStyle(color: Colors.red)),
             ),
           ],
         );
@@ -141,15 +135,11 @@ class _HistoryPageState extends State<HistoryPage> {
         int total = 0;
 
         for (final item in items) {
-          total += (item['price'] as int) *
-              (item['quantity'] as int);
+          total += (item['price'] as int) * (item['quantity'] as int);
         }
 
         return Card(
-          margin: const EdgeInsets.symmetric(
-            horizontal: 12,
-            vertical: 8,
-          ),
+          margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
@@ -170,18 +160,12 @@ class _HistoryPageState extends State<HistoryPage> {
                     IconButton(
                       tooltip: 'Edit Meal Plan',
                       onPressed: () => editPlan(plan, items),
-                      icon: const Icon(
-                        Icons.edit,
-                        color: Colors.blue,
-                      ),
+                      icon: const Icon(Icons.edit, color: Colors.blue),
                     ),
                     IconButton(
                       tooltip: 'Delete Meal Plan',
                       onPressed: () => deletePlan(plan),
-                      icon: const Icon(
-                        Icons.delete,
-                        color: Colors.red,
-                      ),
+                      icon: const Icon(Icons.delete, color: Colors.red),
                     ),
                   ],
                 ),
@@ -193,9 +177,7 @@ class _HistoryPageState extends State<HistoryPage> {
 
                 ...items.map(
                   (item) => Padding(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 4,
-                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 4),
                     child: Row(
                       children: [
                         Expanded(
@@ -204,9 +186,7 @@ class _HistoryPageState extends State<HistoryPage> {
                             'x${item['quantity']}',
                           ),
                         ),
-                        Text(
-                          '₦${item['price'] * item['quantity']}',
-                        ),
+                        Text('₦${item['price'] * item['quantity']}'),
                       ],
                     ),
                   ),
@@ -216,9 +196,7 @@ class _HistoryPageState extends State<HistoryPage> {
 
                 Text(
                   'Total: ₦$total',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
 
                 Text(
@@ -253,10 +231,7 @@ class _HistoryPageState extends State<HistoryPage> {
                   ? 'All Saved Meal Plans'
                   : 'Results for $searchDate',
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-              ),
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
             ),
           ),
 
@@ -290,9 +265,7 @@ class _HistoryPageState extends State<HistoryPage> {
                 }
 
                 if (!snapshot.hasData) {
-                  return const Center(
-                    child: CircularProgressIndicator(),
-                  );
+                  return const Center(child: CircularProgressIndicator());
                 }
 
                 final plans = snapshot.data!;

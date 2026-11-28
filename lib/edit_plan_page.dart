@@ -1,15 +1,12 @@
 import 'package:flutter/material.dart';
+
 import 'database_helper.dart';
 
 class EditPlanPage extends StatefulWidget {
   final Map<String, dynamic> plan;
   final List<Map<String, dynamic>> items;
 
-  const EditPlanPage({
-    super.key,
-    required this.plan,
-    required this.items,
-  });
+  const EditPlanPage({super.key, required this.plan, required this.items});
 
   @override
   State<EditPlanPage> createState() => _EditPlanPageState();
@@ -46,29 +43,25 @@ class _EditPlanPageState extends State<EditPlanPage> {
     super.dispose();
   }
 
-  int get budget =>
-      int.tryParse(budgetController.text.trim()) ?? 0;
+  int get budget => int.tryParse(budgetController.text.trim()) ?? 0;
 
   int get total {
     int amount = 0;
 
     for (final item in selectedItems) {
-      amount += (item['price'] as int) *
-          (item['quantity'] as int);
+      amount += (item['price'] as int) * (item['quantity'] as int);
     }
 
     return amount;
   }
 
-  String get formattedDate =>
-      selectedDate.toIso8601String().substring(0, 10);
+  String get formattedDate => selectedDate.toIso8601String().substring(0, 10);
 
   void showMessage(String message) {
     ScaffoldMessenger.of(context).clearSnackBars();
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   // Change the saved meal plan date.
@@ -98,8 +91,7 @@ class _EditPlanPageState extends State<EditPlanPage> {
 
     final index = selectedItems.indexWhere(
       (item) =>
-          item['food_name'] == food['name'] &&
-          item['price'] == food['price'],
+          item['food_name'] == food['name'] && item['price'] == food['price'],
     );
 
     setState(() {
@@ -193,9 +185,7 @@ class _EditPlanPageState extends State<EditPlanPage> {
           child: ElevatedButton.icon(
             onPressed: isSaving ? null : updatePlan,
             icon: const Icon(Icons.save),
-            label: Text(
-              isSaving ? 'Updating...' : 'Update Meal Plan',
-            ),
+            label: Text(isSaving ? 'Updating...' : 'Update Meal Plan'),
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.red,
               foregroundColor: Colors.white,
@@ -240,9 +230,7 @@ class _EditPlanPageState extends State<EditPlanPage> {
                     'Remaining: ₦${budget - total}',
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
-                      color: total > budget
-                          ? Colors.red
-                          : Colors.green,
+                      color: total > budget ? Colors.red : Colors.green,
                     ),
                   ),
                 ],
@@ -253,14 +241,10 @@ class _EditPlanPageState extends State<EditPlanPage> {
 
             const Text(
               'Selected Foods',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
             ),
 
-            if (selectedItems.isEmpty)
-              const Text('No food items selected.'),
+            if (selectedItems.isEmpty) const Text('No food items selected.'),
 
             ...List.generate(selectedItems.length, (index) {
               final item = selectedItems[index];
@@ -279,10 +263,7 @@ class _EditPlanPageState extends State<EditPlanPage> {
                       Text('${item['quantity']}'),
                       IconButton(
                         onPressed: () => increaseQuantity(index),
-                        icon: const Icon(
-                          Icons.add_circle,
-                          color: Colors.red,
-                        ),
+                        icon: const Icon(Icons.add_circle, color: Colors.red),
                       ),
                     ],
                   ),
@@ -294,10 +275,7 @@ class _EditPlanPageState extends State<EditPlanPage> {
 
             const Text(
               'Add More Food',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
             ),
 
             FutureBuilder<List<Map<String, dynamic>>>(
@@ -318,10 +296,7 @@ class _EditPlanPageState extends State<EditPlanPage> {
                       subtitle: Text('₦${food['price']}'),
                       trailing: IconButton(
                         onPressed: () => addFood(food),
-                        icon: const Icon(
-                          Icons.add_circle,
-                          color: Colors.red,
-                        ),
+                        icon: const Icon(Icons.add_circle, color: Colors.red),
                       ),
                     );
                   }).toList(),

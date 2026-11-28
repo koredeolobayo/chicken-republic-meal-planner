@@ -1,7 +1,8 @@
-
 import 'menu_page.dart';
 import 'history_page.dart';
+
 import 'package:flutter/material.dart';
+
 import 'database_helper.dart';
 
 void main() {
@@ -17,9 +18,7 @@ class ChickenRepublicApp extends StatelessWidget {
       title: 'Chicken Republic',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: Colors.red,
-        ),
+        colorScheme: ColorScheme.fromSeed(seedColor: Colors.red),
         scaffoldBackgroundColor: Colors.white,
         useMaterial3: true,
       ),
@@ -58,8 +57,7 @@ class _HomePageState extends State<HomePage> {
     super.dispose();
   }
 
-  String get formattedDate =>
-      selectedDate.toIso8601String().substring(0, 10);
+  String get formattedDate => selectedDate.toIso8601String().substring(0, 10);
 
   // Allow the user to select a meal plan date.
   Future<void> selectDate() async {
@@ -81,9 +79,8 @@ class _HomePageState extends State<HomePage> {
   void showMessage(String message) {
     ScaffoldMessenger.of(context).clearSnackBars();
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   // Validate and apply the daily budget.
@@ -217,44 +214,42 @@ class _HomePageState extends State<HomePage> {
         backgroundColor: Colors.red,
         foregroundColor: Colors.white,
         centerTitle: true,
-	actions: [
-  IconButton(
-    tooltip: 'Manage Menu',
-    icon: const Icon(Icons.restaurant_menu),
-    onPressed: isSaving
-        ? null
-        : () async {
-            await Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => const MenuPage(),
-              ),
-            );
+        actions: [
+          IconButton(
+            tooltip: 'Manage Menu',
+            icon: const Icon(Icons.restaurant_menu),
+            onPressed: isSaving
+                ? null
+                : () async {
+                    await Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (context) => const MenuPage()),
+                    );
 
-            if (!mounted) return;
+                    if (!mounted) return;
 
-            setState(() {
-              selectedFoods.clear();
-              total = 0;
-              foodsFuture = DatabaseHelper.instance.getFoods();
-            });
-          },
-  ),
-  IconButton(
-    tooltip: 'Meal Plan History',
-    icon: const Icon(Icons.history),
-    onPressed: isSaving
-        ? null
-        : () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => const HistoryPage(),
-              ),
-            );
-          },
-  ),
-],
+                    setState(() {
+                      selectedFoods.clear();
+                      total = 0;
+                      foodsFuture = DatabaseHelper.instance.getFoods();
+                    });
+                  },
+          ),
+          IconButton(
+            tooltip: 'Meal Plan History',
+            icon: const Icon(Icons.history),
+            onPressed: isSaving
+                ? null
+                : () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const HistoryPage(),
+                      ),
+                    );
+                  },
+          ),
+        ],
       ),
 
       bottomNavigationBar: SafeArea(
@@ -263,9 +258,7 @@ class _HomePageState extends State<HomePage> {
           child: ElevatedButton.icon(
             onPressed: isSaving ? null : savePlan,
             icon: const Icon(Icons.save),
-            label: Text(
-              isSaving ? 'Saving...' : 'Save Meal Plan',
-            ),
+            label: Text(isSaving ? 'Saving...' : 'Save Meal Plan'),
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.red,
               foregroundColor: Colors.white,
@@ -283,13 +276,20 @@ class _HomePageState extends State<HomePage> {
               width: double.infinity,
               color: Colors.yellow,
               padding: const EdgeInsets.all(12),
-              child: const Text(
-                'Daily Meal Planner',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                ),
+              child: Column(
+                children: [
+                  Image.asset(
+                    'assets/logo.png',
+                    height: 65,
+                    fit: BoxFit.contain,
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Daily Meal Planner',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                  ),
+                ],
               ),
             ),
 
@@ -349,15 +349,11 @@ class _HomePageState extends State<HomePage> {
                 future: foodsFuture,
                 builder: (context, snapshot) {
                   if (snapshot.hasError) {
-                    return Center(
-                      child: Text('Error: ${snapshot.error}'),
-                    );
+                    return Center(child: Text('Error: ${snapshot.error}'));
                   }
 
                   if (!snapshot.hasData) {
-                    return const Center(
-                      child: CircularProgressIndicator(),
-                    );
+                    return const Center(child: CircularProgressIndicator());
                   }
 
                   final foods = snapshot.data!;
@@ -366,8 +362,7 @@ class _HomePageState extends State<HomePage> {
                     itemCount: foods.length,
                     itemBuilder: (context, index) {
                       final food = foods[index];
-                      final quantity =
-                          selectedFoods[food['id']] ?? 0;
+                      final quantity = selectedFoods[food['id']] ?? 0;
 
                       return Card(
                         margin: const EdgeInsets.symmetric(
@@ -384,9 +379,7 @@ class _HomePageState extends State<HomePage> {
                                 onPressed: quantity > 0
                                     ? () => removeFood(food)
                                     : null,
-                                icon: const Icon(
-                                  Icons.remove_circle_outline,
-                                ),
+                                icon: const Icon(Icons.remove_circle_outline),
                               ),
                               Text('$quantity'),
                               IconButton(

@@ -99,10 +99,7 @@ class DatabaseHelper {
   Future<int> addFood(String name, int price) async {
     final db = await database;
 
-    return db.insert('foods', {
-      'name': name,
-      'price': price,
-    });
+    return db.insert('foods', {'name': name, 'price': price});
   }
 
   // Update an existing food item.
@@ -121,18 +118,11 @@ class DatabaseHelper {
   Future<int> deleteFood(int id) async {
     final db = await database;
 
-    return db.delete(
-      'foods',
-      where: 'id = ?',
-      whereArgs: [id],
-    );
+    return db.delete('foods', where: 'id = ?', whereArgs: [id]);
   }
 
   // Validate a meal plan before writing to the database.
-  void validatePlan(
-    int budget,
-    List<Map<String, dynamic>> items,
-  ) {
+  void validatePlan(int budget, List<Map<String, dynamic>> items) {
     if (budget <= 0 || items.isEmpty) {
       throw ArgumentError('Invalid meal plan.');
     }
@@ -188,16 +178,11 @@ class DatabaseHelper {
   Future<List<Map<String, dynamic>>> getOrderPlans() async {
     final db = await database;
 
-    return db.query(
-      'order_plans',
-      orderBy: 'date DESC, id DESC',
-    );
+    return db.query('order_plans', orderBy: 'date DESC, id DESC');
   }
 
   // Retrieve meal plans matching a selected date.
-  Future<List<Map<String, dynamic>>> getPlansByDate(
-    String date,
-  ) async {
+  Future<List<Map<String, dynamic>>> getPlansByDate(String date) async {
     final db = await database;
 
     return db.query(
@@ -209,9 +194,7 @@ class DatabaseHelper {
   }
 
   // Retrieve items belonging to a meal plan.
-  Future<List<Map<String, dynamic>>> getOrderItems(
-    int orderId,
-  ) async {
+  Future<List<Map<String, dynamic>>> getOrderItems(int orderId) async {
     final db = await database;
 
     return db.query(
@@ -266,10 +249,6 @@ class DatabaseHelper {
   Future<int> deleteOrderPlan(int orderId) async {
     final db = await database;
 
-    return db.delete(
-      'order_plans',
-      where: 'id = ?',
-      whereArgs: [orderId],
-    );
+    return db.delete('order_plans', where: 'id = ?', whereArgs: [orderId]);
   }
 }

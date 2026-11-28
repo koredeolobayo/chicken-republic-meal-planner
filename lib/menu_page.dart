@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import 'database_helper.dart';
 
 class MenuPage extends StatefulWidget {
@@ -26,99 +27,83 @@ class _MenuPageState extends State<MenuPage> {
 
   void showMessage(String message) {
     ScaffoldMessenger.of(context).clearSnackBars();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   // Display a form for adding or editing food.
   Future<void> foodForm([Map<String, dynamic>? food]) async {
-    final nameController = TextEditingController(
-      text: food?['name'] ?? '',
-    );
-
-    final priceController = TextEditingController(
-      text: food == null ? '' : food['price'].toString(),
-    );
+    String name = food?['name'] ?? '';
+    int price = food?['price'] ?? 0;
 
     final formKey = GlobalKey<FormState>();
 
     final result = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          title: Text(
-            food == null ? 'Add Food Item' : 'Edit Food Item',
-          ),
-          content: Form(
-            key: formKey,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextFormField(
-                  controller: nameController,
-                  decoration: const InputDecoration(
-                    labelText: 'Food Name',
-                  ),
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return 'Enter a food name';
-                    }
-                    return null;
-                  },
-                ),
-                TextFormField(
-                  controller: priceController,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Price (₦)',
-                  ),
-                  validator: (value) {
-                    final price = int.tryParse(value ?? '');
+      builder: (dialogContext) => AlertDialog(
+        title: Text(food == null ? 'Add Food Item' : 'Edit Food Item'),
+        content: Form(
+          key: formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                initialValue: name,
+                decoration: const InputDecoration(labelText: 'Food Name'),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'Enter a food name';
+                  }
+                  return null;
+                },
+                onSaved: (value) {
+                  name = value!.trim();
+                },
+              ),
+              TextFormField(
+                initialValue: food == null ? '' : price.toString(),
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'Price (₦)'),
+                validator: (value) {
+                  final amount = int.tryParse(value ?? '');
 
-                    if (price == null || price <= 0) {
-                      return 'Enter a valid price';
-                    }
-                    return null;
-                  },
-                ),
-              ],
-            ),
+                  if (amount == null || amount <= 0) {
+                    return 'Enter a valid price';
+                  }
+                  return null;
+                },
+                onSaved: (value) {
+                  price = int.parse(value!);
+                },
+              ),
+            ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext, false);
-              },
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                if (formKey.currentState!.validate()) {
-                  Navigator.pop(dialogContext, true);
-                }
-              },
-              child: const Text('Save'),
-            ),
-          ],
-        );
-      },
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              if (formKey.currentState!.validate()) {
+                formKey.currentState!.save();
+                Navigator.pop(dialogContext, true);
+              }
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
     );
 
-    final name = nameController.text.trim();
-    final price = int.tryParse(priceController.text);
-
-    if (result != true || price == null || !mounted) return;
+    if (result != true || !mounted) return;
 
     try {
       if (food == null) {
         await DatabaseHelper.instance.addFood(name, price);
       } else {
-        await DatabaseHelper.instance.updateFood(
-          food['id'],
-          name,
-          price,
-        );
+        await DatabaseHelper.instance.updateFood(food['id'], name, price);
       }
 
       if (!mounted) return;
@@ -143,9 +128,7 @@ class _MenuPageState extends State<MenuPage> {
       builder: (dialogContext) {
         return AlertDialog(
           title: const Text('Delete Food Item'),
-          content: Text(
-            'Delete ${food['name']} from the menu?',
-          ),
+          content: Text('Delete ${food['name']} from the menu?'),
           actions: [
             TextButton(
               onPressed: () {
@@ -157,10 +140,7 @@ class _MenuPageState extends State<MenuPage> {
               onPressed: () {
                 Navigator.pop(dialogContext, true);
               },
-              child: const Text(
-                'Delete',
-                style: TextStyle(color: Colors.red),
-              ),
+              child: const Text('Delete', style: TextStyle(color: Colors.red)),
             ),
           ],
         );
@@ -206,10 +186,7 @@ class _MenuPageState extends State<MenuPage> {
             child: const Text(
               'Chicken Republic Menu',
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
             ),
           ),
           Expanded(
@@ -217,23 +194,17 @@ class _MenuPageState extends State<MenuPage> {
               future: foodsFuture,
               builder: (context, snapshot) {
                 if (snapshot.hasError) {
-                  return const Center(
-                    child: Text('Unable to load menu.'),
-                  );
+                  return const Center(child: Text('Unable to load menu.'));
                 }
 
                 if (!snapshot.hasData) {
-                  return const Center(
-                    child: CircularProgressIndicator(),
-                  );
+                  return const Center(child: CircularProgressIndicator());
                 }
 
                 final foods = snapshot.data!;
 
                 if (foods.isEmpty) {
-                  return const Center(
-                    child: Text('No food items available.'),
-                  );
+                  return const Center(child: Text('No food items available.'));
                 }
 
                 return ListView.builder(
@@ -256,18 +227,12 @@ class _MenuPageState extends State<MenuPage> {
                             IconButton(
                               tooltip: 'Edit Food',
                               onPressed: () => foodForm(food),
-                              icon: const Icon(
-                                Icons.edit,
-                                color: Colors.blue,
-                              ),
+                              icon: const Icon(Icons.edit, color: Colors.blue),
                             ),
                             IconButton(
                               tooltip: 'Delete Food',
                               onPressed: () => deleteFood(food),
-                              icon: const Icon(
-                                Icons.delete,
-                                color: Colors.red,
-                              ),
+                              icon: const Icon(Icons.delete, color: Colors.red),
                             ),
                           ],
                         ),
